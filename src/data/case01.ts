@@ -6,149 +6,152 @@ export const case01: CaseData = {
   title: 'The Clean Diesel Deception',
   subtitle: 'Based on the 2015 VW Dieselgate Scandal',
   year: 2015,
-  location: 'California / Wolfsburg — EPA & CARB Joint Investigation',
+  location: 'California / Wolfsburg — EPA & California Regulators',
   themeTag: 'Emissions Fraud & Environmental Accountability',
   premise:
-    'Independent researchers at West Virginia University (ICCT) just tested "Clean Diesel" vehicles on real California highways. While the cars pass EPA lab emissions tests with flying colors, real-world road tests show nitrogen oxide (NOx) emissions up to 40 times above the legal limit. As an EPA forensic investigator, you must uncover whether this is a harmless sensor glitch or a deliberate software cover-up.',
+    'Independent university researchers just tested "Clean Diesel" cars on real California highways. While the cars pass every official lab check cleanly, real-world highway driving pumps out smog-causing toxic exhaust at up to 40 times the legal limit. As an investigator, you must uncover whether this is a harmless sensor hiccup or a deliberate cover-up.',
   environmentalStakes:
-    'Nearly half a million "Clean Diesel" vehicles are spewing illegal torrents of nitrogen oxides across American highways—accelerating ground-level ozone formation, urban smog, childhood asthma, and premature respiratory mortality while poisoning public trust in green automotive engineering.',
+    'Nearly half a million "Clean Diesel" vehicles are spewing illegal torrents of toxic exhaust across American highways—driving heavy urban smog, childhood asthma, and respiratory illness while breaking public trust in clean engineering.',
   suspects: [
     {
       id: 's1',
       name: 'James Liang',
       role: 'Lead Diesel Calibration Engineer',
-      portraitUrl: '/portraits/s1.png',
+      openingStatement:
+        'Look, I already told your lab team—this is a cold-start and steep-hill hiccup in the exhaust readings, not some deliberate hack.',
       alibi:
-        'Claims the road-test spike is just an unexpected hardware calibration bug during cold starts and steep highway grades.',
+        'Claims the high highway readings are just an unexpected sensor hiccup during cold starts and steep hills.',
       secretTruth:
-        'He helped write the "acoustic function" software back in 2006–2008 when the engine couldn’t meet US emissions standards without killing fuel economy. He is terrified of prison and will flip if cornered with technical proof.',
+        'He helped write the "acoustic mode" cheat code back in 2006–2008 when the engine couldn’t meet US clean-air laws without hurting fuel economy. He is terrified of prison and will flip if confronted with proof of the code.',
       personality:
-        'Anxious, hyper-technical, sweats under forensic scrutiny, and hides behind engine calibration jargon until backed into an inescapable corner.',
+        'Anxious, technical, sweats under pressure, and hides behind engineering excuses until backed into an inescapable corner.',
       initialStress: 28,
       breakingThreshold: 75,
       triggerClueId: 'clue_02',
       unlocksClueId: 'clue_04',
       suggestedQuestions: [
-        'Why do NOx emissions vanish the second these engines hit a dynamometer?',
-        'If this is a cold-start glitch, why did highway runs stay 40x over limit?',
-        'Who wrote the calibration tables that toggle exhaust aftertreatment?'
+        'Why did these cars pass every lab test yet pollute 40x over the limit on highways?',
+        'If cold starts caused the spike, why did it stay high during steady highway cruising?',
+        'Who on your team signed off on the engine software before US launch?'
       ]
     },
     {
       id: 's2',
       name: 'Oliver Schmidt',
       role: 'Head of US Environmental & Engineering Office',
-      portraitUrl: '/portraits/s2.png',
+      openingStatement:
+        'We’ve been completely open with US and California regulators, Investigator. Our voluntary recall already addressed that technical glitch.',
       alibi:
-        'Claims the company has been fully transparent with US regulators (CARB & EPA) and already issued a voluntary software recall to fix the "technical glitch."',
+        'Claims his office was open with US and California regulators and already released a voluntary software recall to fix the glitch.',
       secretTruth:
-        'He was briefed on the illegal defeat device in 2015 and deliberately lied to California regulators in August 2015, blaming "irregularities" to buy time so the company could keep selling 2016 models.',
+        'He was briefed on the illegal cheat software in 2015 and deliberately misled California regulators in August 2015, blaming minor "irregularities" to buy time so the company could keep selling 2016 models.',
       personality:
-        'Polished corporate liaison with a rehearsed PR cadence who deflects behind regulatory procedure until confronted with proof he knew before August 2015.',
+        'Polished corporate spokesperson with a rehearsed PR tone who deflects behind procedure until confronted with proof he knew before August 2015.',
       initialStress: 20,
       breakingThreshold: 75,
       triggerClueId: 'clue_04',
       unlocksClueId: 'clue_05',
       suggestedQuestions: [
-        'Why did your 2014 voluntary recall leave highway NOx emissions untouched?',
-        'What exactly did you tell CARB officials during your August 2015 briefing?',
-        'Were you informed about the "acoustic function" before meeting regulators?'
+        'Why did your 2014 software recall leave highway pollution just as bad?',
+        'What did you tell California officials at your August 2015 briefing?',
+        'When did your office first learn the recall patch failed to fix the cars?'
       ]
     },
     {
       id: 's3',
       name: 'Heinz-Jakob Neusser',
       role: 'Head of Engine Development',
-      portraitUrl: '/portraits/s3.png',
+      openingStatement:
+        'Executive leadership never approved any cheat code. If illegal software exists, a handful of rogue engineers acted on their own.',
       alibi:
-        'Claims executive leadership had zero knowledge of any defeat device and that any illegal code must have been the work of a few "rogue engineers."',
+        'Claims top executives in Germany knew nothing about any cheat code and blames a handful of "rogue engineers."',
       secretTruth:
-        'He explicitly approved the deployment of the defeat device to hit US sales targets and personally ordered engineers to stonewall US regulators after the 2014 WVU study leaked.',
+        'He approved deploying the cheat software to hit US profit targets instead of paying for clean-exhaust hardware, and ordered staff to stall US regulators after the 2014 road study leaked.',
       personality:
-        'Icy, commanding, condescending executive who treats regulators as minor nuisances and shifts blame downward until confronted with a direct paper trail to Wolfsburg leadership.',
+        'Icy, commanding, condescending executive who treats investigators like minor nuisances and shifts blame downward until shown a direct paper trail to German leadership.',
       initialStress: 15,
       breakingThreshold: 75,
       triggerClueId: 'clue_05',
       unlocksClueId: 'clue_06',
       suggestedQuestions: [
-        'How could "rogue engineers" deploy hidden code across 500,000 vehicles undetected?',
-        'Why did Wolfsburg reject the compliant SCR hardware fix in favor of software?',
-        'Did you personally authorize the strategy used to stall California regulators?'
+        'How could a few "rogue engineers" put secret code into 500,000 cars unnoticed?',
+        'Why did headquarters turn down a cleaner exhaust hardware upgrade for US models?',
+        'Were you kept informed about the talks with California regulators this summer?'
       ]
     }
   ],
   clues: [
     {
       id: 'clue_01',
-      title: 'WVU Real-World Road Test Report (2014)',
+      title: 'Highway Emissions Road Test (2014)',
       category: 'telemetry',
       summary:
-        'Independent telemetry showing NOx emissions 15x–40x over the legal limit on highways, despite passing every lab test.',
+        'Independent road tests showing highway exhaust pollution 15x–40x over the legal limit, even though the cars passed every lab test.',
       details:
-        'ICCT & West Virginia University Portable Emissions Measurement System (PEMS) logs from I-5 and California coastal routes. Vehicles passed EPA FTP-75 lab certification cleanly, yet emitted up to 40x the 0.07 g/mi US Tier 2 Bin 5 NOx limit under steady highway cruising.',
-      source: 'West Virginia University CAFEE / ICCT',
+        'University researchers strapped portable exhaust sensors onto three "Clean Diesel" models and drove them across California highways. In official test labs, every car passed cleanly. On real highways, smog-causing exhaust jumped up to 40 times above the legal limit.',
+      source: 'West Virginia University Study',
       date: '2014-05-15',
       unlockedByDefault: true
     },
     {
       id: 'clue_02',
-      title: 'ECU Dyno-Mode Code Snippet',
+      title: 'Hidden "Lab-Detection" Car Software',
       category: 'code',
       summary:
-        'Extracted firmware showing the car checks steering wheel angle, barometric pressure, and speed to detect if it’s on a lab test rig, then alters emissions output.',
+        'Code pulled from the car’s computer checks whether the steering wheel stays dead straight to detect a lab rig, then turns pollution controls up only for the test.',
       details:
-        'Decompiled Bosch EDC17 engine control unit routine labeled "Akustikfunktion". Monitors steering angle delta (≈0°), ambient barometric pressure, elapsed time, and exact FTP-75 speed-vs-time curve. When test-rig conditions match, EGR & LNT aftertreatment runs at full capacity; on open roads, NOx scrubbing throttles down.',
-      source: 'EPA National Vehicle & Fuel Emissions Lab',
+        'Extracted engine software (nicknamed "acoustic mode") watches steering-wheel movement, air pressure, speed, and run time to spot when a car is sitting on a lab test stand. When it detects a lab check, exhaust scrubbers run at full power; out on open roads, the car quietly shuts them down.',
+      source: 'EPA Forensics Lab',
       date: '2015-07-09',
       unlockedByDefault: true
     },
     {
       id: 'clue_03',
-      title: '2014 Voluntary Recall Patch Notes',
+      title: '2014 Voluntary Recall Filing',
       category: 'document',
       summary:
-        'Official memo claiming a minor software update fixed the emissions discrepancy, even though post-recall tests still failed on the road.',
+        'Company memo claiming a small software update fixed the road-test spike, even though post-recall road checks still failed.',
       details:
-        'Service Campaign 23O6 technical bulletin submitted to CARB/EPA attributing elevated road NOx to "sensor drift and thermal calibration anomalies." Follow-up CARB road verification in May 2015 recorded virtually zero NOx reduction after the patch.',
-      source: 'US Environmental & Engineering Office Filing',
+        'Official service notice filed with regulators blaming the high highway readings on minor sensor wear and cold-weather timing quirks. When California inspectors re-tested patched cars in May 2015, highway pollution barely dropped at all.',
+      source: 'US Compliance Office',
       date: '2014-12-03',
       unlockedByDefault: true
     },
     {
       id: 'clue_04',
-      title: 'Internal "Acoustic Function" Email',
+      title: 'Internal Engineering Warning Email',
       category: 'communication',
       summary:
-        'Engineering thread confirming the defeat device was deliberately designed to bypass US EPA limits and that US compliance was briefed.',
+        'Subpoenaed email chain admitting the engine couldn’t pass US clean-air laws legitimately, copying US compliance chief Oliver Schmidt.',
       details:
-        'Recovered 2007–2015 email chain involving James Liang detailing how the EA 189 engine could not pass US Tier 2 Bin 5 NOx standards without sacrificing fuel economy or installing costly urea tanks. Final 2015 message copies US compliance liaison Oliver Schmidt with full technical exposure warnings.',
-      source: 'DOJ Subpoena — Calibration Archive #441-B',
+        'Recovered 2007–2015 emails involving James Liang explain that the diesel engine couldn’t meet US pollution rules without ruining gas mileage or adding costly exhaust tanks. The final July 2015 message directly warns US compliance chief Oliver Schmidt of full legal exposure ahead of his California briefing.',
+      source: 'Subpoenaed Company Emails',
       date: '2015-07-27',
       unlockedByDefault: false,
       unlockedBySuspectId: 's1'
     },
     {
       id: 'clue_05',
-      title: 'August 2015 CARB Briefing Slide Deck',
+      title: 'Secret Regulator Briefing Deck',
       category: 'document',
       summary:
-        'Internal strategy deck instructing Oliver Schmidt to conceal the defeat device from California regulators on orders from Wolfsburg leadership.',
+        'Confidential talking-points deck telling Oliver Schmidt to conceal the cheat software from California officials on headquarters’ orders.',
       details:
-        'Confidential talking-points deck marked "NUR FÜR INTERNEN GEBRAUCH" prepared ahead of the August 19, 2015 CARB meeting. Directs Schmidt to frame the road-test failure as "isolated technical irregularities" and avoid disclosing the defeat-device logic until 2016 model-year EPA certificates were secured under Wolfsburg executive mandate.',
-      source: 'Auburn Hills Compliance Vault (Recovered)',
+        'Internal presentation marked "Confidential — Internal Use Only" written two days before the August 19, 2015 California regulator meeting. It instructs Schmidt to call the road failures "minor technical glitches" and withhold the cheat code until 2016 sales approvals were signed off on orders from German leadership.',
+      source: 'Recovered Compliance Vault',
       date: '2015-08-17',
       unlockedByDefault: false,
       unlockedBySuspectId: 's2'
     },
     {
       id: 'clue_06',
-      title: 'Executive Sign-Off & Cover-Up Directive',
+      title: 'Signed Executive Cover-Up Order',
       category: 'directive',
       summary:
-        'Signed development approval from Heinz-Jakob Neusser authorizing the defeat device and rejecting the costly hardware fix.',
+        'Signed approval from Heinz-Jakob Neusser rejecting the clean hardware fix to protect profits and ordering staff to keep regulators in the dark.',
       details:
-        'Board-level powertrain sign-off bearing Heinz-Jakob Neusser’s signature. Rejects the €350-per-vehicle SCR hardware upgrade as "unacceptable for US margin targets," approves deployment of the dual-map calibration software, and appends a July 2015 directive instructing staff to withhold root-cause disclosure from EPA/CARB.',
-      source: 'Wolfsburg Engine Development Directorate',
+        'Executive development approval bearing Heinz-Jakob Neusser’s signature. It vetoes a €350-per-car clean-exhaust hardware upgrade as "unacceptable for US profit margins," approves the dual-mode cheat software instead, and attaches a July 2015 order telling staff to withhold the real cause from US regulators.',
+      source: 'Wolfsburg Executive Archive',
       date: '2015-07-29',
       unlockedByDefault: false,
       unlockedBySuspectId: 's3'
@@ -160,9 +163,9 @@ export const case01: CaseData = {
       suspectId: 's1',
       clueId: 'clue_02',
       alibiClaim:
-        'The road-test NOx spike is just an unintended hardware calibration bug during cold starts and steep highway grades.',
+        'The high highway exhaust readings are just an unintended sensor hiccup during cold starts and steep hills.',
       contradictionSummary:
-        'The extracted ECU firmware explicitly monitors steering angle, barometric pressure, and exact dyno speed curves to detect lab rigs—proving intentional defeat-device engineering, not a cold-start bug.',
+        'The pulled car software explicitly tracks straight steering wheels and test speeds to detect lab rigs and shut off pollution controls on the road—proving deliberate cheat software, not a cold-start glitch.',
       stressSpike: 40,
       unlocksClueId: 'clue_04'
     },
@@ -171,9 +174,9 @@ export const case01: CaseData = {
       suspectId: 's2',
       clueId: 'clue_04',
       alibiClaim:
-        'US compliance was transparent with regulators and believed the issue was a minor technical glitch addressed by the voluntary recall.',
+        'US compliance was open with regulators and honestly thought the problem was a minor glitch handled by the recall.',
       contradictionSummary:
-        'The internal "Acoustic Function" thread proves Schmidt was explicitly briefed on the illegal defeat device before his August 2015 CARB meeting—shattering his claim of good-faith ignorance.',
+        'The Internal Engineering Warning Email proves Oliver Schmidt was briefed directly on the illegal cheat software weeks before his August 2015 California meeting—shattering his claim of good-faith ignorance.',
       stressSpike: 40,
       unlocksClueId: 'clue_05'
     },
@@ -182,9 +185,9 @@ export const case01: CaseData = {
       suspectId: 's3',
       clueId: 'clue_05',
       alibiClaim:
-        'Executive leadership in Wolfsburg knew nothing about the emissions software; a few rogue engineers acted entirely on their own.',
+        'Top leadership in Germany knew nothing about the cheat software; a few rogue engineers acted on their own.',
       contradictionSummary:
-        'The August 2015 CARB briefing deck confirms the concealment strategy was dictated directly by Wolfsburg executive leadership, proving top-down authorization rather than rogue engineers.',
+        'The Secret Regulator Briefing Deck confirms German executives dictated the strategy to conceal the cheat code from California officials—proving top-down direction rather than rogue engineers.',
       stressSpike: 45,
       unlocksClueId: 'clue_06'
     }
@@ -194,11 +197,11 @@ export const case01: CaseData = {
     requiredClueId: 'clue_06',
     victoryTitle: 'CONSPIRACY EXPOSED — EXECUTIVE COVER-UP BROKEN',
     victorySummary:
-      'Confronted with his own signed development approval and cover-up directive, Heinz-Jakob Neusser can no longer hide behind the "rogue engineers" defense. The DOJ indicts Wolfsburg leadership, halting illegal 2016 Clean Diesel sales and forcing mandatory buybacks and emissions remediation.',
+      'Confronted with his own signed executive approval and cover-up order, Heinz-Jakob Neusser can no longer hide behind "rogue engineers." Prosecutors indict top leadership, halt illegal 2016 Clean Diesel sales, and force mandatory vehicle buybacks.',
     failureTitle: 'COVER-UP INTACT — THE TRAIL GOES COLD',
     failureSummary:
-      'Without pinning the conspiracy directly on Heinz-Jakob Neusser with the signed Executive Cover-Up Directive, Wolfsburg attorneys successfully scapegoat mid-level engineers and bury executive culpability—leaving half a million rigged diesels poisoning highways.',
+      'Without pinning the conspiracy directly on Heinz-Jakob Neusser with the Signed Executive Cover-Up Order, corporate lawyers blame mid-level engineers and shield top leadership—leaving half a million rigged diesels polluting highways.',
     realWorldImpact:
-      'In reality, the 2015 Dieselgate exposure affected ~11 million vehicles worldwide (nearly 590,000 in the US), triggered over $30 billion in fines, buybacks, and environmental mitigation trusts, and accelerated the global regulatory shift toward zero-emission electric vehicles.'
+      'In reality, the 2015 Dieselgate scandal affected ~11 million vehicles worldwide (nearly 590,000 in the US), triggered over $30 billion in fines, buybacks, and clean-air funds, and pushed automakers toward zero-emission electric vehicles.'
   }
 };

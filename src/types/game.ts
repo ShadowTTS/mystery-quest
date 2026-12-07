@@ -7,8 +7,11 @@ export type ClueCategory =
 
 export type ChatSender = 'detective' | 'suspect' | 'system';
 
+export type CutsceneId = 'case_intro' | 'scene_arrival' | 'interrogation_entry';
+
 export type DecisionNodeType =
   | 'briefing'
+  | 'clue_collected'
   | 'interrogation'
   | 'evidence_presented'
   | 'contradiction_exposed'
@@ -34,7 +37,7 @@ export interface Suspect {
   id: string;
   name: string;
   role: string;
-  portraitUrl: string;
+  openingStatement: string;
   alibi: string;
   secretTruth: string;
   personality: string;
@@ -60,7 +63,8 @@ export interface AITelemetryResponse {
   stressDelta: number;
   lieDetected: boolean;
   unlockedClueId: string | null;
-  internalThought: string;
+  demeanor: string;
+  suggestedFollowUps?: string[];
 }
 
 export interface ChatMessage {

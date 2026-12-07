@@ -1,15 +1,13 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Gavel,
-  Lock
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { m } from 'framer-motion';
+import { AlertTriangle, ArrowLeft, Gavel, Lock } from 'lucide-react';
+import { useMotionPreference } from '../context/useMotionPreference';
 import { useGameStore } from '../store/useGameStore';
+import { audioEngine } from '../utils/audioEngine';
+import { formatForensicDate } from '../utils/formatDate';
 import { ClueIcon } from './ClueIcon';
 import { SuspectAvatar } from './SuspectAvatar';
+import { TactileButton } from './ui/TactileButton';
 
 export function AccusationView() {
   const activeCase = useGameStore((s) => s.activeCase);
@@ -18,12 +16,17 @@ export function AccusationView() {
   const brokenSuspectIds = useGameStore((s) => s.brokenSuspectIds);
   const submitAccusation = useGameStore((s) => s.submitAccusation);
   const setPhase = useGameStore((s) => s.setPhase);
+  const { reducedMotion } = useMotionPreference();
 
   const [selectedCulpritId, setSelectedCulpritId] = useState<string | null>(
     null
   );
   const [selectedClueId, setSelectedClueId] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    audioEngine.setAmbience('none');
+  }, []);
 
   const unlockedClues = activeCase.clues.filter((clue) =>
     unlockedClueIds.includes(clue.id)
@@ -33,17 +36,17 @@ export function AccusationView() {
   const handleSubmit = () => {
     if (!selectedCulpritId && !selectedClueId) {
       setValidationError(
-        'Select 1 primary culprit and 1 smoking-gun clue before submitting the indictment.'
+        'Select one primary culprit and one smoking-gun exhibit before submitting.'
       );
       return;
     }
     if (!selectedCulpritId) {
-      setValidationError('Select 1 suspect to indict as the primary culprit.');
+      setValidationError('Select one suspect to indict as primary culprit.');
       return;
     }
     if (!selectedClueId) {
       setValidationError(
-        'Select 1 smoking-gun clue from your unlocked evidence to support the indictment.'
+        'Select one smoking-gun exhibit from your unlocked evidence.'
       );
       return;
     }
@@ -52,217 +55,238 @@ export function AccusationView() {
     submitAccusation(selectedCulpritId, selectedClueId);
   };
 
-  return (
-    <div className="noir-grid min-h-screen bg-zinc-950 px-4 py-8 text-zinc-100 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-5xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-          <div className="space-y-1">
-            <div className="font-mono text-xs tracking-widest text-amber-400 uppercase">
-              FINAL INDICTMENT // EPA & DOJ TRIBUNAL
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">
-              Submit Final Accusation
-            </h1>
-          </div>
+  const selectedSuspect = activeCase.suspects.find(
+    (s) => s.id === selectedCulpritId
+  );
+  const selectedClue = unlockedClues.find((c) => c.id === selectedClueId);
 
-          <button
-            type="button"
-            onClick={() => setPhase('interrogation')}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 font-mono text-xs font-medium tracking-wider text-zinc-200 uppercase transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Interrogation</span>
-          </button>
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-ink">
+      <header className="flex flex-wrap items-stretch justify-between border-b border-border bg-surface">
+        <div className="flex items-center gap-3 px-6 py-3 text-xs">
+          <span className="font-semibold text-crimson-ink">DOJ Tribunal</span>
+          <span className="text-border-strong">·</span>
+          <span className="text-ink-secondary">Final indictment</span>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="grid gap-6 lg:grid-cols-2"
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playUiTick();
+            setPhase('interrogation');
+          }}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-none border-l border-border bg-well px-5 py-3 text-xs font-medium text-ink transition-colors hover:bg-ink hover:text-canvas focus-visible:ring-2 focus-visible:ring-ink focus-visible:outline-hidden"
         >
-          {/* Step 1: Select Culprit */}
-          <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h2 className="font-mono text-xs font-semibold tracking-widest text-amber-400 uppercase">
-                01 // SELECT PRIMARY CULPRIT
-              </h2>
-              <span className="font-mono text-[11px] text-zinc-500">
-                1 OF {activeCase.suspects.length}
-              </span>
-            </div>
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to interrogation</span>
+        </button>
+      </header>
 
-            <div className="space-y-3">
-              {activeCase.suspects.map((suspect) => {
-                const isSelected = selectedCulpritId === suspect.id;
-                const stress =
-                  suspectStress[suspect.id] ?? suspect.initialStress;
-                const isBroken = brokenSuspectIds.includes(suspect.id);
+      <div className="border-b border-border bg-canvas px-6 py-8 sm:px-10">
+        <h1 className="font-display text-4xl leading-none font-semibold tracking-tight text-ink sm:text-5xl">
+          Final accusation
+        </h1>
+        <p className="mt-3 text-sm text-ink-secondary">
+          {activeCase.title} — designate one primary culprit and bind one
+          smoking-gun exhibit to the record.
+        </p>
+      </div>
 
-                return (
-                  <button
-                    key={suspect.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedCulpritId(suspect.id);
-                      setValidationError(null);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`flex w-full cursor-pointer items-start gap-3.5 rounded-lg border p-3.5 text-left transition focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
-                      isSelected
-                        ? 'border-amber-400 bg-amber-950/30 shadow-[0_0_20px_rgba(245,158,11,0.2)]'
-                        : 'border-zinc-800 bg-zinc-950/75 hover:border-zinc-700 hover:bg-zinc-900'
-                    }`}
-                  >
-                    <SuspectAvatar
-                      suspect={suspect}
-                      size="sm"
-                      stress={stress}
-                      isBroken={isBroken}
-                      isSelected={isSelected}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-zinc-100">
-                          {suspect.name}
-                        </span>
-                        <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                          {isBroken && (
-                            <span className="rounded border border-red-500/60 bg-red-950/80 px-1.5 py-0.5 font-bold text-red-400 uppercase">
-                              BROKEN
-                            </span>
-                          )}
-                          <span className="text-zinc-400 tabular-nums">
-                            {stress}% STRESS
+      <m.div
+        initial={{ opacity: reducedMotion ? 1 : 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reducedMotion ? 0 : 0.18 }}
+        className="grid flex-1 grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0"
+      >
+        <section className="flex flex-col bg-surface">
+          <div className="flex items-center justify-between border-b border-border bg-well px-6 py-3 text-xs">
+            <h2 className="font-semibold text-ink">
+              1. Select primary culprit
+            </h2>
+            <span className="font-mono text-ink-muted tabular-nums">
+              {activeCase.suspects.length} suspects
+            </span>
+          </div>
+
+          <div className="flex-1 divide-y divide-border">
+            {activeCase.suspects.map((suspect) => {
+              const isSelected = selectedCulpritId === suspect.id;
+              const stress =
+                suspectStress[suspect.id] ?? suspect.initialStress;
+              const isBroken = brokenSuspectIds.includes(suspect.id);
+
+              return (
+                <button
+                  key={suspect.id}
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiTick();
+                    setSelectedCulpritId(suspect.id);
+                    setValidationError(null);
+                  }}
+                  aria-pressed={isSelected}
+                  className={`flex w-full cursor-pointer items-start gap-4 rounded-none p-5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-crimson focus-visible:outline-hidden focus-visible:ring-inset ${
+                    isSelected
+                      ? 'border-l-4 border-l-crimson bg-crimson/12'
+                      : 'border-l-4 border-l-transparent bg-surface hover:bg-surface-raised'
+                  }`}
+                >
+                  <SuspectAvatar
+                    suspect={suspect}
+                    size="sm"
+                    stress={stress}
+                    isBroken={isBroken}
+                    isSelected={isSelected}
+                  />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display text-lg font-semibold text-ink">
+                        {suspect.name}
+                      </span>
+                      <div className="flex items-center gap-2 text-xs">
+                        {isBroken && (
+                          <span className="font-semibold text-crimson-ink">
+                            Broken
                           </span>
-                        </div>
-                      </div>
-                      <div className="text-xs text-cyan-400/90">
-                        {suspect.role}
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-                        {suspect.alibi}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Step 2: Select Smoking-Gun Clue */}
-          <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-5">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h2 className="font-mono text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                02 // SELECT SMOKING-GUN EVIDENCE
-              </h2>
-              <span className="font-mono text-[11px] text-zinc-500">
-                {unlockedClues.length} UNLOCKED
-              </span>
-            </div>
-
-            <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
-              {unlockedClues.map((clue) => {
-                const isSelected = selectedClueId === clue.id;
-
-                return (
-                  <button
-                    key={clue.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedClueId(clue.id);
-                      setValidationError(null);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`w-full cursor-pointer rounded-lg border p-3.5 text-left transition focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none ${
-                      isSelected
-                        ? 'border-cyan-400 bg-cyan-950/30 shadow-[0_0_20px_rgba(6,182,212,0.22)]'
-                        : 'border-zinc-800 bg-zinc-950/75 hover:border-zinc-700 hover:bg-zinc-900'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded p-1.5 ${
-                            isSelected
-                              ? 'bg-cyan-500/20 text-cyan-300'
-                              : 'bg-zinc-900 text-zinc-400'
-                          }`}
-                        >
-                          <ClueIcon category={clue.category} className="h-4 w-4" />
+                        )}
+                        <span className="font-mono text-ink-secondary tabular-nums">
+                          {stress}% stress
                         </span>
-                        <div>
-                          <div className="text-sm font-semibold text-zinc-100">
-                            {clue.title}
-                          </div>
-                          <div className="font-mono text-[10px] text-zinc-500">
-                            {clue.source} • {clue.date}
-                          </div>
+                        {isSelected && (
+                          <span className="font-semibold text-crimson-ink">
+                            Selected
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-xs font-medium text-tungsten">
+                      {suspect.role}
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-secondary">
+                      {suspect.alibi}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="flex flex-col bg-surface">
+          <div className="flex items-center justify-between border-b border-border bg-well px-6 py-3 text-xs">
+            <h2 className="font-semibold text-ink">
+              2. Select smoking-gun exhibit
+            </h2>
+            <span className="font-mono text-ink-muted tabular-nums">
+              {unlockedClues.length} unlocked
+            </span>
+          </div>
+
+          <div className="flex-1 divide-y divide-border overflow-y-auto">
+            {unlockedClues.map((clue) => {
+              const isSelected = selectedClueId === clue.id;
+
+              return (
+                <button
+                  key={clue.id}
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playPaperFlip();
+                    setSelectedClueId(clue.id);
+                    setValidationError(null);
+                  }}
+                  aria-pressed={isSelected}
+                  className={`w-full cursor-pointer rounded-none p-5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-tungsten focus-visible:outline-hidden focus-visible:ring-inset ${
+                    isSelected
+                      ? 'border-l-4 border-l-tungsten bg-tungsten/12'
+                      : 'border-l-4 border-l-transparent bg-surface hover:bg-surface-raised'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`mt-0.5 ${
+                          isSelected ? 'text-tungsten' : 'text-ink-secondary'
+                        }`}
+                      >
+                        <ClueIcon category={clue.category} className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-ink">
+                          {clue.title}
+                        </div>
+                        <div className="mt-0.5 text-xs text-ink-muted">
+                          {clue.source} · {formatForensicDate(clue.date)}
                         </div>
                       </div>
-                      {isSelected && (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-cyan-400"
-                          aria-hidden="true"
-                        />
-                      )}
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                      {clue.summary}
-                    </p>
-                  </button>
-                );
-              })}
 
-              {lockedCount > 0 && (
-                <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-zinc-800 bg-zinc-950/50 p-3 font-mono text-xs text-zinc-500">
-                  <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    {lockedCount} classified file{lockedCount > 1 ? 's' : ''}{' '}
-                    still encrypted. Return to interrogation if you need stronger
-                    executive proof.
-                  </span>
-                </div>
-              )}
-            </div>
-          </section>
-        </motion.div>
+                    {isSelected && (
+                      <span className="shrink-0 text-xs font-semibold text-tungsten">
+                        Selected
+                      </span>
+                    )}
+                  </div>
 
-        {/* Verdict Action Bar */}
-        <div className="flex flex-col items-stretch justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/90 p-5 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            {validationError ? (
-              <div className="flex items-center gap-2 font-mono text-xs text-amber-400">
-                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{validationError}</span>
-              </div>
-            ) : (
-              <div className="font-mono text-xs text-zinc-400">
-                CULPRIT:{' '}
-                <span className="font-semibold text-zinc-100">
-                  {activeCase.suspects.find((s) => s.id === selectedCulpritId)
-                    ?.name ?? 'UNSELECTED'}
-                </span>{' '}
-                <span className="text-zinc-600">//</span> EVIDENCE:{' '}
-                <span className="font-semibold text-cyan-300">
-                  {unlockedClues.find((c) => c.id === selectedClueId)?.title ??
-                    'UNSELECTED'}
+                  <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                    {clue.summary}
+                  </p>
+                </button>
+              );
+            })}
+
+            {lockedCount > 0 && (
+              <div className="flex items-center gap-3 bg-well p-5 text-xs text-ink-muted">
+                <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {lockedCount} sealed file{lockedCount > 1 ? 's' : ''} remain
+                  locked — return to interrogation to uncover stronger proof.
                 </span>
               </div>
             )}
           </div>
+        </section>
+      </m.div>
 
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-amber-400/70 bg-amber-500 px-6 py-3 font-mono text-sm font-bold tracking-wider text-zinc-950 uppercase shadow-[0_0_24px_rgba(245,158,11,0.3)] transition hover:bg-amber-400 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none active:scale-[0.99]"
-          >
-            <Gavel className="h-4 w-4" aria-hidden="true" />
-            <span>SUBMIT FINAL VERDICT</span>
-          </button>
+      <footer className="flex flex-col items-stretch justify-between border-t border-border bg-well sm:flex-row">
+        <div className="flex flex-1 items-center px-6 py-4 text-xs">
+          {validationError ? (
+            <div
+              role="status"
+              className="flex items-center gap-2 font-semibold text-crimson-ink"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{validationError}</span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-secondary">
+              <span>
+                Culprit:{' '}
+                <strong className="text-ink">
+                  {selectedSuspect?.name ?? 'None selected'}
+                </strong>
+              </span>
+              <span className="text-border-strong">·</span>
+              <span>
+                Exhibit:{' '}
+                <strong className="text-tungsten">
+                  {selectedClue?.title ?? 'None selected'}
+                </strong>
+              </span>
+            </div>
+          )}
         </div>
-      </div>
+
+        <TactileButton
+          variant="danger"
+          onClick={handleSubmit}
+          className="inline-flex items-center justify-center gap-2.5 border-t border-r-0 border-b-0 border-l-0 border-border px-8 py-5 text-sm sm:border-t-0 sm:border-l"
+        >
+          <Gavel className="h-4 w-4" aria-hidden="true" />
+          <span>Submit verdict</span>
+        </TactileButton>
+      </footer>
     </div>
   );
 }

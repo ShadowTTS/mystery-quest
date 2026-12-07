@@ -1,41 +1,36 @@
-import { motion } from 'framer-motion';
-import {
-  CheckCircle2,
-  GitBranch,
-  Leaf,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
-  XCircle
-} from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { m } from 'framer-motion';
+import { RotateCcw } from 'lucide-react';
+import { useMotionPreference } from '../context/useMotionPreference';
 import { useGameStore } from '../store/useGameStore';
-import type { DecisionNode } from '../types/game';
+import type { Clue, DecisionNode, Suspect } from '../types/game';
+import { audioEngine } from '../utils/audioEngine';
 
-interface NodeStyle {
-  border: string;
-  badge: string;
-  dot: string;
-  rail: string;
+interface CircuitNodeStyle {
+  cardBorder: string;
+  nodeSquare: string;
+  tagColor: string;
   label: string;
+  isBranch: boolean;
 }
 
-function getDecisionNodeStyle(node: DecisionNode): NodeStyle {
+function getCircuitNodeStyle(node: DecisionNode): CircuitNodeStyle {
   if (node.type === 'accusation') {
     if (node.outcome === 'positive') {
       return {
-        border: 'border-emerald-500/60 bg-emerald-950/25',
-        badge: 'border-emerald-500/50 bg-emerald-950/70 text-emerald-300',
-        dot: 'border-emerald-400 bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.75)]',
-        rail: 'bg-emerald-500/50',
-        label: 'FINAL VERDICT // VICTORY'
+        cardBorder: 'border-ink bg-surface',
+        nodeSquare: 'border-ink bg-ink',
+        tagColor: 'text-ink',
+        label: 'Final verdict · Case closed',
+        isBranch: false
       };
     }
     return {
-      border: 'border-red-500/60 bg-red-950/25',
-      badge: 'border-red-500/50 bg-red-950/70 text-red-300',
-      dot: 'border-red-400 bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.75)]',
-      rail: 'bg-red-500/50',
-      label: 'FINAL VERDICT // FAILED'
+      cardBorder: 'border-crimson bg-surface',
+      nodeSquare: 'border-crimson bg-crimson',
+      tagColor: 'text-crimson-ink',
+      label: 'Final verdict · Cover-up intact',
+      isBranch: false
     };
   }
 
@@ -46,40 +41,45 @@ function getDecisionNodeStyle(node: DecisionNode): NodeStyle {
     node.outcome === 'critical'
   ) {
     return {
-      border: 'border-red-500/45 bg-red-950/15',
-      badge: 'border-red-500/45 bg-red-950/60 text-red-300',
-      dot: 'border-red-400 bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.6)]',
-      rail: 'bg-red-500/40',
+      cardBorder: 'border-crimson/80 bg-surface',
+      nodeSquare: 'border-crimson bg-crimson',
+      tagColor: 'text-crimson-ink',
       label:
         node.type === 'suspect_broken'
-          ? 'SUSPECT BROKEN'
+          ? 'Suspect broken'
           : node.type === 'contradiction_exposed'
-            ? 'CONTRADICTION EXPOSED'
-            : 'DECEPTION DETECTED'
+            ? 'Contradiction exposed'
+            : 'Deception flagged',
+      isBranch: true
     };
   }
 
   if (node.type === 'interrogation') {
     return {
-      border: 'border-amber-500/40 bg-amber-950/15',
-      badge: 'border-amber-500/45 bg-amber-950/60 text-amber-300',
-      dot: 'border-amber-400 bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.55)]',
-      rail: 'bg-amber-500/40',
-      label: 'INTERROGATION BEAT'
+      cardBorder: 'border-tungsten/70 bg-surface',
+      nodeSquare: 'border-tungsten bg-tungsten',
+      tagColor: 'text-tungsten',
+      label: 'Interrogation',
+      isBranch: false
     };
   }
 
   return {
-    border: 'border-cyan-500/40 bg-cyan-950/15',
-    badge: 'border-cyan-500/45 bg-cyan-950/60 text-cyan-300',
-    dot: 'border-cyan-300 bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.6)]',
-    rail: 'bg-cyan-500/40',
+    cardBorder: 'border-border-strong bg-surface',
+    nodeSquare: 'border-ink bg-canvas',
+    tagColor: 'text-ink',
     label:
       node.type === 'clue_unlocked'
-        ? 'EVIDENCE UNLOCKED'
-        : node.type === 'evidence_presented'
-          ? 'EVIDENCE PRESENTED'
-          : 'CASE BRIEFING'
+        ? 'Evidence unlocked'
+        : node.type === 'clue_collected'
+          ? 'Field clue logged'
+          : node.type === 'evidence_presented'
+            ? 'Exhibit presented'
+            : 'Case opened',
+    isBranch:
+      node.type === 'clue_unlocked' ||
+      node.type === 'clue_collected' ||
+      node.type === 'evidence_presented'
   };
 }
 
@@ -90,273 +90,277 @@ export function EndingScreen() {
   const unlockedClueIds = useGameStore((s) => s.unlockedClueIds);
   const brokenSuspectIds = useGameStore((s) => s.brokenSuspectIds);
   const resetGame = useGameStore((s) => s.resetGame);
+  const { reducedMotion } = useMotionPreference();
 
   const isVictory = accusationResult?.isVictory ?? false;
-  const accusedSuspect = activeCase.suspects.find(
-    (s) => s.id === accusationResult?.accusedSuspectId
-  );
-  const presentedClue = activeCase.clues.find(
-    (c) => c.id === accusationResult?.presentedClueId
-  );
+
+  useEffect(() => {
+    audioEngine.setAmbience('none');
+    audioEngine.playVerdictGavel(isVictory);
+  }, [isVictory]);
+
+  const { suspectMap, clueMap } = useMemo(() => {
+    const sMap = new Map<string, Suspect>();
+    for (const s of activeCase.suspects) sMap.set(s.id, s);
+    const cMap = new Map<string, Clue>();
+    for (const c of activeCase.clues) cMap.set(c.id, c);
+    return { suspectMap: sMap, clueMap: cMap };
+  }, [activeCase.clues, activeCase.suspects]);
+
+  const accusedSuspect = accusationResult
+    ? suspectMap.get(accusationResult.accusedSuspectId)
+    : undefined;
+  const presentedClue = accusationResult
+    ? clueMap.get(accusationResult.presentedClueId)
+    : undefined;
 
   return (
-    <div className="noir-grid min-h-screen bg-zinc-950 px-4 py-8 text-zinc-100 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-5xl space-y-8">
-        {/* Verdict Banner */}
-        <motion.section
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className={`rounded-xl border p-6 shadow-2xl sm:p-8 ${
-            isVictory
-              ? 'border-emerald-500/60 bg-gradient-to-br from-emerald-950/40 via-zinc-900/90 to-zinc-950 shadow-[0_0_40px_rgba(16,185,129,0.14)]'
-              : 'border-red-500/60 bg-gradient-to-br from-red-950/40 via-zinc-900/90 to-zinc-950 shadow-[0_0_40px_rgba(239,68,68,0.14)]'
-          }`}
+    <div className="flex min-h-screen w-full flex-col bg-canvas text-ink">
+      <header className="flex flex-wrap items-stretch justify-between border-b border-border bg-surface">
+        <div className="flex items-center gap-3 px-6 py-3 text-xs">
+          <span className="font-semibold text-ink">
+            Mystery Quest · {activeCase.caseNumber} disposition
+          </span>
+          <span className="text-border-strong">·</span>
+          <span className={isVictory ? 'text-ink' : 'text-crimson-ink'}>
+            {isVictory ? 'Indictment verified' : 'Investigation compromised'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={resetGame}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-none border-l border-border bg-ink px-6 py-3 text-xs font-semibold text-canvas transition-colors hover:bg-crimson hover:text-ink focus-visible:ring-2 focus-visible:ring-tungsten focus-visible:outline-hidden"
         >
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
-              <div className="flex items-center gap-3">
-                {isVictory ? (
-                  <ShieldCheck
-                    className="h-9 w-9 text-emerald-400"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ShieldAlert
-                    className="h-9 w-9 text-red-400"
-                    aria-hidden="true"
-                  />
-                )}
-                <div>
-                  <div className="font-mono text-xs tracking-widest text-zinc-400 uppercase">
-                    {activeCase.caseNumber} // FINAL DISPOSITION
-                  </div>
-                  <h1
-                    className={`font-mono text-2xl font-extrabold tracking-wider uppercase sm:text-3xl ${
-                      isVictory ? 'text-emerald-400' : 'text-red-400'
-                    }`}
-                  >
-                    {isVictory ? 'CASE CLOSED' : 'COVER-UP SUCCEEDED'}
-                  </h1>
-                </div>
-              </div>
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Replay case</span>
+        </button>
+      </header>
 
-              <button
-                type="button"
-                onClick={resetGame}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/70 bg-cyan-500 px-5 py-2.5 font-mono text-xs font-bold tracking-wider text-zinc-950 uppercase shadow-[0_0_20px_rgba(6,182,212,0.28)] transition hover:bg-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:outline-none active:scale-[0.99]"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                <span>REPLAY CASE</span>
-              </button>
-            </div>
+      <m.section
+        initial={{ opacity: reducedMotion ? 1 : 0, y: reducedMotion ? 0 : 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reducedMotion ? 0 : 0.22 }}
+        className="border-b border-border bg-surface px-6 py-10 sm:px-10 lg:px-14"
+      >
+        <div className="mx-auto max-w-6xl space-y-8">
+          <div className="border-b border-border pb-6">
+            <h1
+              className={`font-display text-5xl leading-[0.95] font-semibold tracking-tight sm:text-6xl lg:text-7xl ${
+                isVictory ? 'text-ink' : 'text-crimson-ink'
+              }`}
+            >
+              {isVictory ? 'Case closed' : 'Cover-up succeeded'}
+            </h1>
+          </div>
 
-            {accusationResult && (
-              <div className="space-y-4">
-                <h2 className="text-lg font-bold text-zinc-100 sm:text-xl">
-                  {accusationResult.outcomeTitle}
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-300 sm:text-base">
-                  {accusationResult.outcomeSummary}
-                </p>
-
-                {/* Accusation Breakdown + Stats */}
-                <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
-                    <div className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-                      ACCUSED CULPRIT
-                    </div>
-                    <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-zinc-100">
-                      {accusationResult.isCorrectCulprit ? (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-emerald-400"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-4 w-4 shrink-0 text-red-400"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="truncate">
-                        {accusedSuspect?.name ??
-                          accusationResult.accusedSuspectId}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
-                    <div className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-                      SMOKING-GUN CLUE
-                    </div>
-                    <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-zinc-100">
-                      {accusationResult.isCorrectEvidence ? (
-                        <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-emerald-400"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="h-4 w-4 shrink-0 text-red-400"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="truncate">
-                        {presentedClue?.title ??
-                          accusationResult.presentedClueId}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
-                    <div className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-                      CLUES UNCOVERED
-                    </div>
-                    <div className="mt-1 font-mono text-lg font-bold tabular-nums text-cyan-400">
-                      {unlockedClueIds.length} / {activeCase.clues.length}
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 p-3">
-                    <div className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-                      SUSPECTS BROKEN
-                    </div>
-                    <div className="mt-1 font-mono text-lg font-bold tabular-nums text-amber-400">
-                      {brokenSuspectIds.length} / {activeCase.suspects.length}
-                    </div>
-                  </div>
+          {accusationResult && (
+            <div className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-7">
+                  <h2 className="text-base font-semibold text-ink">
+                    {accusationResult.outcomeTitle}
+                  </h2>
+                  <p className="text-base leading-relaxed text-ink-secondary">
+                    {accusationResult.outcomeSummary}
+                  </p>
                 </div>
 
-                {/* Real-World Sustainability Impact */}
-                <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 p-4">
-                  <div className="mb-1 flex items-center gap-2 font-mono text-xs font-semibold tracking-wider text-cyan-400 uppercase">
-                    <Leaf className="h-4 w-4" aria-hidden="true" />
-                    REAL-WORLD ENVIRONMENTAL IMPACT
+                <div className="border-l-2 border-tungsten pl-4 lg:col-span-5">
+                  <div className="text-xs font-semibold text-tungsten">
+                    Real-world environmental record
                   </div>
-                  <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
+                  <p className="mt-2 text-xs leading-relaxed text-ink sm:text-sm">
                     {accusationResult.environmentalImpactNote}
                   </p>
                 </div>
               </div>
-            )}
-          </div>
-        </motion.section>
 
-        {/* Detroit: Become Human-style Decision Flowchart */}
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 sm:p-8">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-            <div className="flex items-center gap-2.5">
-              <GitBranch className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-              <div>
-                <h2 className="font-mono text-sm font-bold tracking-widest text-zinc-100 uppercase">
-                  INVESTIGATION FLOWCHART // DECISION TIMELINE
-                </h2>
-                <p className="font-mono text-[11px] text-zinc-500">
-                  TRACE OF EVERY EVIDENCE DISCOVERY, INTERROGATION BEAT, AND
-                  CONTRADICTION
-                </p>
+              <div className="grid grid-cols-1 divide-y divide-border border border-border-strong bg-well sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+                <div className="p-4">
+                  <div className="text-xs text-ink-muted">Accused culprit</div>
+                  <div className="mt-1.5 text-sm font-semibold">
+                    <span
+                      className={
+                        accusationResult.isCorrectCulprit
+                          ? 'text-ink'
+                          : 'text-crimson-ink'
+                      }
+                    >
+                      {accusationResult.isCorrectCulprit
+                        ? 'Confirmed · '
+                        : 'Wrong suspect · '}
+                    </span>
+                    <span className="text-ink">
+                      {accusedSuspect?.name ??
+                        accusationResult.accusedSuspectId}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4">
+                  <div className="text-xs text-ink-muted">
+                    Smoking-gun exhibit
+                  </div>
+                  <div className="mt-1.5 text-sm font-semibold">
+                    <span
+                      className={
+                        accusationResult.isCorrectEvidence
+                          ? 'text-ink'
+                          : 'text-crimson-ink'
+                      }
+                    >
+                      {accusationResult.isCorrectEvidence
+                        ? 'Confirmed · '
+                        : 'Insufficient · '}
+                    </span>
+                    <span className="text-ink">
+                      {presentedClue?.title ?? accusationResult.presentedClueId}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4">
+                  <div className="text-xs text-ink-muted">Clues uncovered</div>
+                  <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums text-ink">
+                    {unlockedClueIds.length} / {activeCase.clues.length}
+                  </div>
+                </div>
+
+                <div className="p-4">
+                  <div className="text-xs text-ink-muted">Suspects broken</div>
+                  <div className="mt-1.5 font-mono text-lg font-semibold tabular-nums text-ink">
+                    {brokenSuspectIds.length} / {activeCase.suspects.length}
+                  </div>
+                </div>
               </div>
             </div>
+          )}
+        </div>
+      </m.section>
 
-            <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase">
-              <span className="inline-flex items-center gap-1.5 text-cyan-300">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" />
+      <section className="flex-1 bg-canvas px-6 py-10 sm:px-10 lg:px-14">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-y border-border py-3">
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Decision timeline
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-ink">
+                <span className="h-2.5 w-2.5 border border-ink bg-canvas" />
                 Discovery
               </span>
-              <span className="inline-flex items-center gap-1.5 text-amber-300">
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
+              <span className="inline-flex items-center gap-1.5 text-tungsten">
+                <span className="h-2.5 w-2.5 bg-tungsten" />
                 Interrogation
               </span>
-              <span className="inline-flex items-center gap-1.5 text-red-300">
-                <span className="h-2 w-2 rounded-full bg-red-500" />
-                Contradiction / Lie
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Case Solved
+              <span className="inline-flex items-center gap-1.5 text-crimson-ink">
+                <span className="h-2.5 w-2.5 bg-crimson" />
+                Contradiction
               </span>
             </div>
           </div>
 
-          <div className="relative pl-6 sm:pl-8">
+          <div className="relative">
             {decisionHistory.map((node, index) => {
-              const style = getDecisionNodeStyle(node);
+              const style = getCircuitNodeStyle(node);
               const isLast = index === decisionHistory.length - 1;
               const suspect = node.suspectId
-                ? activeCase.suspects.find((s) => s.id === node.suspectId)
-                : null;
-              const clue = node.clueId
-                ? activeCase.clues.find((c) => c.id === node.clueId)
-                : null;
+                ? suspectMap.get(node.suspectId)
+                : undefined;
+              const clue = node.clueId ? clueMap.get(node.clueId) : undefined;
+
+              const armWidthClass = style.isBranch
+                ? 'w-14 sm:w-24'
+                : 'w-7 sm:w-10';
 
               return (
-                <motion.div
+                <m.div
                   key={node.id}
-                  initial={{ opacity: 0, x: -12 }}
+                  initial={{
+                    opacity: reducedMotion ? 1 : 0,
+                    x: reducedMotion ? 0 : -10
+                  }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{
-                    duration: 0.22,
-                    delay: Math.min(index * 0.05, 0.6)
+                    duration: reducedMotion ? 0 : 0.18,
+                    delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.4)
                   }}
-                  className={`relative ${isLast ? '' : 'pb-5'}`}
+                  className={`relative flex items-stretch ${isLast ? '' : 'pb-5'}`}
                 >
-                  {/* Vertical Connector Rail */}
-                  {!isLast && (
+                  <div className="relative flex shrink-0 items-start">
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-5 bottom-0 left-[5px] w-px bg-border-strong"
+                      />
+                    )}
+                    {index > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-0 left-[5px] h-5 w-px bg-border-strong"
+                      />
+                    )}
+
                     <span
                       aria-hidden="true"
-                      className={`absolute top-5 -left-6 bottom-0 w-0.5 sm:-left-8 ${style.rail}`}
+                      className={`relative z-10 mt-3.5 h-[11px] w-[11px] shrink-0 rounded-none border ${style.nodeSquare}`}
                     />
-                  )}
 
-                  {/* Diamond Flowchart Node Marker */}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute top-3.5 -left-[29px] h-3 w-3 rotate-45 border sm:-left-[37px] ${style.dot}`}
-                  />
+                    <span
+                      aria-hidden="true"
+                      className={`mt-[18px] h-px shrink-0 bg-border-strong ${armWidthClass}`}
+                    />
+                  </div>
 
-                  {/* Node Card */}
                   <div
-                    className={`rounded-lg border p-4 transition ${style.border}`}
+                    className={`min-w-0 flex-1 rounded-none border p-4 ${style.cardBorder}`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold tabular-nums text-zinc-500">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono font-medium tabular-nums text-ink-muted">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        <span
-                          className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${style.badge}`}
-                        >
+                        <span className="text-border-strong">·</span>
+                        <span className={`font-semibold ${style.tagColor}`}>
                           {style.label}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-zinc-400">
-                        {suspect && (
-                          <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5">
-                            {suspect.name}
-                          </span>
+                      <div className="flex flex-wrap items-center gap-2 text-ink-secondary">
+                        {suspect && <span>{suspect.name}</span>}
+                        {suspect && clue && (
+                          <span className="text-border-strong">·</span>
                         )}
-                        {clue && (
-                          <span className="rounded border border-cyan-500/30 bg-cyan-950/30 px-2 py-0.5 text-cyan-300">
-                            {clue.id}
-                          </span>
-                        )}
+                        {clue && <span className="text-ink">{clue.title}</span>}
                       </div>
                     </div>
 
-                    <h3 className="mt-2 text-sm font-semibold text-zinc-100 sm:text-base">
+                    <h3 className="mt-2.5 font-display text-base font-semibold text-ink">
                       {node.title}
                     </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-400 sm:text-sm">
+                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary sm:text-sm">
                       {node.description}
                     </p>
                   </div>
-                </motion.div>
+                </m.div>
               );
             })}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border bg-well">
+        <button
+          type="button"
+          onClick={resetGame}
+          className="flex w-full cursor-pointer items-center justify-between rounded-none bg-surface px-6 py-5 text-xs font-semibold text-ink transition-colors hover:bg-crimson focus-visible:ring-2 focus-visible:ring-tungsten focus-visible:outline-hidden sm:px-10 lg:px-14"
+        >
+          <span>Reset investigation and replay Case 01</span>
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </footer>
     </div>
   );
 }

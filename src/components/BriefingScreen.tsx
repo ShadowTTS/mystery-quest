@@ -1,175 +1,330 @@
-import { motion } from 'framer-motion';
-import {
-  AlertTriangle,
-  ArrowRight,
-  FileSearch,
-  Leaf,
-  Lock,
-  ShieldAlert
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { m } from 'framer-motion';
+import { Volume2, VolumeX, X } from 'lucide-react';
+import { useMotionPreference } from '../context/useMotionPreference';
 import { useGameStore } from '../store/useGameStore';
-import { SuspectAvatar } from './SuspectAvatar';
+import { audioEngine } from '../utils/audioEngine';
+import { OfficeRainCanvas } from './OfficeRainCanvas';
+import { ModalShell } from './ui/ModalShell';
+import { TactileButton } from './ui/TactileButton';
 
 export function BriefingScreen() {
-  const activeCase = useGameStore((s) => s.activeCase);
+  const collectedFieldClueIds = useGameStore((s) => s.collectedFieldClueIds);
   const unlockedClueIds = useGameStore((s) => s.unlockedClueIds);
+  const brokenSuspectIds = useGameStore((s) => s.brokenSuspectIds);
+  const chatHistories = useGameStore((s) => s.chatHistories);
+  const decisionHistory = useGameStore((s) => s.decisionHistory);
+  const seenCutscenes = useGameStore((s) => s.seenCutscenes);
+  const resetGame = useGameStore((s) => s.resetGame);
+  const startCutscene = useGameStore((s) => s.startCutscene);
+  const audioEnabled = useGameStore((s) => s.audioEnabled);
+  const toggleAudio = useGameStore((s) => s.toggleAudio);
   const setPhase = useGameStore((s) => s.setPhase);
+  const { reducedMotion, toggleReducedMotion } = useMotionPreference();
 
-  const encryptedCount = activeCase.clues.length - unlockedClueIds.length;
+  const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
+
+  const primaryTitleBtnRef = useRef<HTMLButtonElement | null>(null);
+  const titleCityBtnRef = useRef<HTMLButtonElement | null>(null);
+  const titleNewGameBtnRef = useRef<HTMLButtonElement | null>(null);
+  const titleHowToPlayRef = useRef<HTMLButtonElement | null>(null);
+  const lastHowToTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const howToCloseRef = useRef<HTMLButtonElement | null>(null);
+
+  const hasProgress =
+    collectedFieldClueIds.length > 0 ||
+    unlockedClueIds.length > 0 ||
+    brokenSuspectIds.length > 0 ||
+    decisionHistory.length > 1 ||
+    Object.values(chatHistories).some((msgs) => msgs.length > 1);
+
+  useEffect(() => {
+    audioEngine.setAmbience('office');
+    return () => {
+      audioEngine.setAmbience('none');
+    };
+  }, []);
+
+  const openHowToPlay = (trigger: HTMLButtonElement | null) => {
+    audioEngine.playPaperFlip();
+    lastHowToTriggerRef.current = trigger;
+    setIsHowToPlayOpen(true);
+  };
+
+  const closeHowToPlay = useCallback(() => {
+    setIsHowToPlayOpen(false);
+    const trigger = lastHowToTriggerRef.current;
+    if (trigger) {
+      window.requestAnimationFrame(() => trigger.focus());
+    }
+  }, []);
+
+  const enterCity = useCallback(() => {
+    audioEngine.playUiTick();
+    if (!seenCutscenes.includes('case_intro')) {
+      startCutscene('case_intro', 'explore');
+    } else {
+      setPhase('explore');
+    }
+  }, [seenCutscenes, setPhase, startCutscene]);
+
+  const continueCase = useCallback(() => {
+    audioEngine.playUiTick();
+    const canResumeInterrogation =
+      collectedFieldClueIds.length >= 3 &&
+      seenCutscenes.includes('interrogation_entry');
+    setPhase(canResumeInterrogation ? 'interrogation' : 'explore');
+  }, [collectedFieldClueIds.length, seenCutscenes, setPhase]);
+
+  const startNewGame = useCallback(() => {
+    audioEngine.playUiTick();
+    resetGame();
+    startCutscene('case_intro', 'explore');
+  }, [resetGame, startCutscene]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isHowToPlayOpen) return;
+
+      const target = event.target as HTMLElement | null;
+      const inInput =
+        target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+      if (inInput) return;
+
+      if (event.key.toLowerCase() === 'm') {
+        event.preventDefault();
+        toggleReducedMotion();
+        return;
+      }
+
+      const orderedTitleButtons = [
+        primaryTitleBtnRef.current,
+        titleCityBtnRef.current,
+        titleNewGameBtnRef.current,
+        titleHowToPlayRef.current
+      ].filter((btn): btn is HTMLButtonElement => Boolean(btn));
+
+      if (orderedTitleButtons.length === 0) return;
+      const idx = orderedTitleButtons.indexOf(
+        document.activeElement as HTMLButtonElement
+      );
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const next = idx === -1 ? 0 : (idx + 1) % orderedTitleButtons.length;
+        orderedTitleButtons[next].focus();
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const prev =
+          idx === -1
+            ? 0
+            : (idx - 1 + orderedTitleButtons.length) %
+              orderedTitleButtons.length;
+        orderedTitleButtons[prev].focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isHowToPlayOpen, toggleReducedMotion]);
 
   return (
-    <div className="noir-grid relative min-h-screen bg-zinc-950 px-4 py-8 text-zinc-100 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-5xl space-y-6">
-        {/* Top Forensic Telemetry Bar */}
-        <motion.header
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4"
-        >
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs tracking-widest text-zinc-400 uppercase">
-            <span className="inline-flex items-center gap-2 text-cyan-400">
-              <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#06b6d4]" />
-              CASE_01 // EPA FORENSIC UNIT
+    <div className="relative flex h-screen w-screen flex-col justify-between overflow-hidden bg-canvas text-ink select-none">
+      {/* Detective Office Window Backdrop */}
+      <m.div
+        aria-hidden="true"
+        initial={reducedMotion ? false : { opacity: 0, scale: 1.03 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <img
+          src="/scenes/title-bg.png"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-90"
+        />
+        <OfficeRainCanvas reducedMotion={reducedMotion} />
+        <div className="noir-title-scrim absolute inset-0" />
+      </m.div>
+
+      <div className="noir-vignette absolute inset-0 z-10" aria-hidden="true" />
+
+      {/* Top HUD */}
+      <header className="pointer-events-none relative z-20 flex items-center justify-end gap-2 px-8 py-5 sm:px-12">
+        <div className="pointer-events-auto flex items-center gap-2 text-xs">
+          <TactileButton
+            variant="secondary"
+            role="switch"
+            aria-checked={audioEnabled}
+            aria-label={`Sound ${audioEnabled ? 'On' : 'Off'}`}
+            onClick={toggleAudio}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-ink-secondary hover:text-ink"
+          >
+            {audioEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+            )}
+            <span className="text-ink">{audioEnabled ? 'On' : 'Off'}</span>
+          </TactileButton>
+
+          <TactileButton
+            variant="secondary"
+            role="switch"
+            aria-checked={!reducedMotion}
+            onClick={toggleReducedMotion}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-ink-secondary hover:text-ink"
+          >
+            <span>
+              Motion:{' '}
+              <span className="text-ink">{reducedMotion ? 'Off' : 'On'}</span>
             </span>
-            <span className="text-zinc-700">|</span>
-            <span>{activeCase.location}</span>
-            <span className="text-zinc-700">|</span>
-            <span>YEAR: {activeCase.year}</span>
-          </div>
+            <kbd className="border border-border bg-well px-1 font-mono text-[10px] text-ink-secondary">
+              M
+            </kbd>
+          </TactileButton>
+        </div>
+      </header>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/40 bg-cyan-950/40 px-3 py-1 font-mono text-[11px] font-medium tracking-wider text-cyan-300 uppercase">
-            <Leaf className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-            AI FOR SUSTAINABLE INNOVATION
-          </div>
-        </motion.header>
+      {/* Main Title Stage */}
+      <main className="relative z-20 flex-1">
+        <div className="flex h-full w-full items-end px-8 pb-10 sm:px-12 sm:pb-12">
+          <div className="max-w-xl">
+            <div className="mb-5 h-0.5 w-10 bg-tungsten" aria-hidden="true" />
 
-        {/* Main Dossier Card */}
-        <motion.main
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.05 }}
-          className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-6 shadow-2xl sm:p-8"
-        >
-          <div className="flex flex-col gap-6">
-            {/* Title Block */}
-            <div className="space-y-2 border-b border-zinc-800/80 pb-6">
-              <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs tracking-wider text-amber-400 uppercase">
-                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                <span>{activeCase.themeTag}</span>
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
-                {activeCase.title}
-              </h1>
-              <p className="font-mono text-sm text-zinc-400">
-                {activeCase.subtitle}
-              </p>
-            </div>
+            <h1 className="font-display text-6xl leading-[0.88] font-semibold tracking-tight text-ink sm:text-7xl lg:text-8xl">
+              Mystery
+              <br />
+              Quest
+            </h1>
 
-            {/* Premise & Environmental Stakes */}
-            <div className="grid gap-5 lg:grid-cols-3">
-              <section className="space-y-2 lg:col-span-2">
-                <h2 className="font-mono text-xs font-semibold tracking-widest text-cyan-400 uppercase">
-                  INVESTIGATION BRIEFING // PREMISE
-                </h2>
-                <p className="text-sm leading-relaxed text-zinc-200 sm:text-base">
-                  {activeCase.premise}
-                </p>
-              </section>
+            <p className="mt-5 max-w-xl font-display text-base italic text-ink-secondary sm:text-lg">
+              Real environmental scandals. Live street investigation. Break the cover-up.
+            </p>
 
-              <aside className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-950/20 p-4">
-                <div className="flex items-center gap-2 font-mono text-xs font-semibold tracking-wider text-amber-400 uppercase">
-                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  ENVIRONMENTAL STAKES
-                </div>
-                <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
-                  {activeCase.environmentalStakes}
-                </p>
-              </aside>
-            </div>
-
-            {/* Suspect Roster Preview */}
-            <section className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <h2 className="font-mono text-xs font-semibold tracking-widest text-zinc-400 uppercase">
-                  PERSONS OF INTEREST // {activeCase.suspects.length} SUBJECTS
-                </h2>
-                <span className="font-mono text-[11px] text-zinc-500">
-                  BREAKING THRESHOLD: 75% STRESS
-                </span>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-3">
-                {activeCase.suspects.map((suspect, index) => (
-                  <motion.div
-                    key={suspect.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: 0.1 + index * 0.06 }}
-                    className="flex flex-col justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950/80 p-4"
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {hasProgress ? (
+                <>
+                  <TactileButton
+                    ref={primaryTitleBtnRef}
+                    variant="primary"
+                    onClick={continueCase}
+                    className="px-7 py-3.5 text-sm tracking-wide"
                   >
-                    <div className="flex items-start gap-3">
-                      <SuspectAvatar
-                        suspect={suspect}
-                        size="sm"
-                        stress={suspect.initialStress}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-zinc-100">
-                          {suspect.name}
-                        </div>
-                        <div className="text-xs text-cyan-400/90">
-                          {suspect.role}
-                        </div>
-                      </div>
-                    </div>
+                    Continue case
+                  </TactileButton>
 
-                    <p className="text-xs leading-relaxed text-zinc-400">
-                      <span className="font-mono text-[10px] tracking-wider text-zinc-500 uppercase">
-                        OFFICIAL ALIBI:{' '}
-                      </span>
-                      {suspect.alibi}
-                    </p>
+                  <TactileButton
+                    ref={titleCityBtnRef}
+                    variant="secondary"
+                    onClick={enterCity}
+                    className="px-5 py-3.5 text-sm"
+                  >
+                    Explore city
+                  </TactileButton>
 
-                    <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5 font-mono text-[11px] text-zinc-500">
-                      <span>BASELINE STRESS</span>
-                      <span className="tabular-nums text-cyan-400">
-                        {suspect.initialStress}%
-                      </span>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </section>
+                  <TactileButton
+                    ref={titleNewGameBtnRef}
+                    variant="secondary"
+                    onClick={startNewGame}
+                    className="px-5 py-3.5 text-sm"
+                  >
+                    New game
+                  </TactileButton>
+                </>
+              ) : (
+                <TactileButton
+                  ref={primaryTitleBtnRef}
+                  variant="primary"
+                  onClick={enterCity}
+                  className="px-7 py-3.5 text-sm tracking-wide"
+                >
+                  Enter city
+                </TactileButton>
+              )}
 
-            {/* Evidence Strip + Primary CTA */}
-            <div className="flex flex-col items-stretch justify-between gap-4 border-t border-zinc-800 pt-6 sm:flex-row sm:items-center">
-              <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
-                <div className="inline-flex items-center gap-2 rounded-md border border-cyan-500/30 bg-cyan-950/30 px-3 py-2 text-cyan-300">
-                  <FileSearch className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-                  <span>{unlockedClueIds.length} BASELINE CLUES LOADED</span>
-                </div>
-                <div className="inline-flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-400">
-                  <Lock className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-                  <span>{encryptedCount} CLASSIFIED FILES ENCRYPTED</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPhase('interrogation')}
-                className="group inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-cyan-400/70 bg-cyan-500 px-6 py-3 font-mono text-sm font-bold tracking-wider text-zinc-950 uppercase shadow-[0_0_24px_rgba(6,182,212,0.3)] transition hover:bg-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:outline-none active:scale-[0.99]"
+              <TactileButton
+                ref={titleHowToPlayRef}
+                variant="secondary"
+                onClick={() => openHowToPlay(titleHowToPlayRef.current)}
+                className="px-6 py-3.5 text-sm"
               >
-                <span>ENTER INTERROGATION ROOM</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </button>
+                How to play
+              </TactileButton>
             </div>
           </div>
-        </motion.main>
-      </div>
+        </div>
+      </main>
+
+      <footer className="relative z-20 flex items-center justify-between px-8 py-3.5 text-xs text-ink-secondary sm:px-12">
+        <span>Environmental Crimes Division</span>
+        <span className="font-mono text-[11px] text-ink-secondary">
+          ↑↓ Navigate · Enter Select · M Motion
+        </span>
+      </footer>
+
+      <ModalShell
+        isOpen={isHowToPlayOpen}
+        onClose={closeHowToPlay}
+        variant="center"
+        labelledBy="how-to-play-heading"
+        reducedMotion={reducedMotion}
+        initialFocusRef={howToCloseRef}
+        panelClassName="w-full max-w-lg rounded-none border border-border-strong bg-surface select-text"
+      >
+        <div className="flex items-center justify-between border-b border-border bg-well px-5 py-3.5">
+          <h2
+            id="how-to-play-heading"
+            className="font-display text-base font-semibold text-ink"
+          >
+            How to play
+          </h2>
+          <TactileButton
+            ref={howToCloseRef}
+            variant="close"
+            onClick={closeHowToPlay}
+            aria-label="Close instructions"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs"
+          >
+            <span>Close</span>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </TactileButton>
+        </div>
+
+        <div className="divide-y divide-border">
+          <div className="p-5">
+            <div className="text-xs font-semibold text-tungsten">
+              1. Walk the city &amp; investigate the scene
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+              Walk with WASD, Arrow keys, or click along rain-slicked Harbor
+              Blvd into Industrial Test Bay 04. Press E near stations to inspect
+              and log 3 physical exhibits into your Evidence Locker.
+            </p>
+          </div>
+
+          <div className="p-5">
+            <div className="text-xs font-semibold text-tungsten">
+              2. Enter interrogation &amp; expose lies
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+              Once all 3 exhibits are bagged, return to Precinct Entry (or press
+              F) to question suspects under the tungsten lamp and confront their
+              alibis with matching evidence.
+            </p>
+          </div>
+
+          <div className="p-5">
+            <div className="text-xs font-semibold text-crimson-ink">
+              3. Indict the true architect
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+              When you hold the signed executive directive, open Make accusation
+              to indict the culprit and inspect your full decision circuit.
+            </p>
+          </div>
+        </div>
+      </ModalShell>
     </div>
   );
 }

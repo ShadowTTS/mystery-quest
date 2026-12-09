@@ -3,18 +3,16 @@ import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { buildValidatedGroqUpstreamPayload } from './src/services/interrogationProtocol';
 
 const GROQ_UPSTREAM_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MAX_BODY_BYTES = 64 * 1024;
-const ALLOWED_MODELS = new Set([
-  'openai/gpt-oss-120b',
-  'openai/gpt-oss-20b',
-  'qwen/qwen3.8-27b'
-]);
+const MAX_BODY_BYTES = 16 * 1024;
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(payload));
 }
 
@@ -54,61 +52,34 @@ function createGroqProxyPlugin(apiKey: string): Plugin {
       return;
     }
 
+    const contentType = String(req.headers['content-type'] ?? '').toLowerCase();
+    if (!contentType.includes('application/json')) {
+      sendJson(res, 415, { error: 'Content-Type must be application/json' });
+      return;
+    }
+
     if (!apiKey) {
       sendJson(res, 503, { error: 'Server GROQ_API_KEY is not configured' });
       return;
     }
 
-    let parsedBody: Record<string, unknown>;
+    let parsedBody: unknown;
     try {
       const raw = await readJsonBody(req);
-      const json = JSON.parse(raw) as unknown;
-      if (!json || typeof json !== 'object' || Array.isArray(json)) {
-        sendJson(res, 400, { error: 'Invalid request body' });
-        return;
-      }
-      parsedBody = json as Record<string, unknown>;
+      parsedBody = JSON.parse(raw) as unknown;
     } catch (error) {
       if (error instanceof Error && error.message === 'PAYLOAD_TOO_LARGE') {
-        sendJson(res, 413, { error: 'Request payload exceeds 64 KB limit' });
+        sendJson(res, 413, { error: 'Request payload exceeds 16 KB limit' });
         return;
       }
       sendJson(res, 400, { error: 'Malformed JSON body' });
       return;
     }
 
-    const model = parsedBody.model;
-    if (typeof model !== 'string' || !ALLOWED_MODELS.has(model)) {
-      sendJson(res, 400, { error: 'Unsupported model requested' });
+    const validation = buildValidatedGroqUpstreamPayload(parsedBody);
+    if (!validation.ok) {
+      sendJson(res, validation.status, { error: validation.error });
       return;
-    }
-
-    if (!Array.isArray(parsedBody.messages)) {
-      sendJson(res, 400, { error: 'Missing messages array' });
-      return;
-    }
-
-    const upstreamPayload: Record<string, unknown> = {
-      model,
-      messages: parsedBody.messages
-    };
-    if (typeof parsedBody.temperature === 'number') {
-      upstreamPayload.temperature = parsedBody.temperature;
-    }
-    if (typeof parsedBody.max_completion_tokens === 'number') {
-      upstreamPayload.max_completion_tokens = parsedBody.max_completion_tokens;
-    }
-    if (
-      parsedBody.response_format &&
-      typeof parsedBody.response_format === 'object'
-    ) {
-      upstreamPayload.response_format = parsedBody.response_format;
-    }
-    if (
-      model.startsWith('openai/gpt-oss') &&
-      typeof parsedBody.reasoning_effort === 'string'
-    ) {
-      upstreamPayload.reasoning_effort = parsedBody.reasoning_effort;
     }
 
     try {
@@ -118,16 +89,35 @@ function createGroqProxyPlugin(apiKey: string): Plugin {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`
         },
-        body: JSON.stringify(upstreamPayload),
+        body: JSON.stringify(validation.upstreamPayload),
         signal: AbortSignal.timeout(20000)
       });
 
-      const responseText = await upstreamRes.text();
-      res.statusCode = upstreamRes.status;
-      res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.end(responseText);
+      if (!upstreamRes.ok) {
+        console.error('[vite-proxy/groq] Upstream error', {
+          model: validation.model,
+          status: upstreamRes.status
+        });
+        sendJson(res, upstreamRes.status === 429 ? 429 : 502, {
+          error: 'AI service temporarily unavailable'
+        });
+        return;
+      }
+
+      const upstreamJson = (await upstreamRes.json()) as {
+        choices?: Array<{ message?: { content?: unknown } }>;
+      };
+      const content = upstreamJson?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string' || !content.trim()) {
+        sendJson(res, 502, { error: 'AI service temporarily unavailable' });
+        return;
+      }
+
+      sendJson(res, 200, {
+        choices: [{ message: { content } }]
+      });
     } catch {
-      sendJson(res, 502, { error: 'Upstream Groq request failed' });
+      sendJson(res, 502, { error: 'AI service temporarily unavailable' });
     }
   };
 
@@ -144,12 +134,7 @@ function createGroqProxyPlugin(apiKey: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const serverApiKey = (
-    env.GROQ_API_KEY ||
-    env.VITE_GROQ_API_KEY ||
-    process.env.GROQ_API_KEY ||
-    ''
-  ).trim();
+  const serverApiKey = (env.GROQ_API_KEY || process.env.GROQ_API_KEY || '').trim();
 
   return {
     base: env.VITE_BASE_PATH || process.env.VITE_BASE_PATH || '/',

@@ -136,9 +136,22 @@ test.describe('Accessibility & Multi-Viewport Layout Verification', () => {
     await expect(page.getByLabel('Story cutscene')).toBeHidden();
 
     // Interrogation Room + Drawer + Accusation + Ending
+    await expect(page.locator('img[src="/scenes/interrogation-bg.png"]')).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /Why did these cars pass every lab test/i
+      })
+    ).toBeVisible();
     await page.keyboard.press('1');
     await expect(page.getByText('Listening to suspect response…')).toBeHidden();
-    await expect(page.getByText('Demeanor:')).toBeVisible();
+    await expect(
+      page.getByText('He shifts slightly and avoids direct eye contact.')
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /Did anyone test repaired vehicles on roads\?/i
+      })
+    ).toHaveCSS('opacity', '1');
     await assertNoSeriousA11y('InterrogationRoom');
 
     await page.keyboard.press('e');

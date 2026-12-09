@@ -150,16 +150,15 @@ async function mockGroqRoute(page: Page, options?: { status?: number }) {
     }
 
     const body = route.request().postDataJSON() as {
-      messages?: Array<{ role: string; content: string }>;
+      suspectId?: string;
+      presentedClueId?: string | null;
+      isAlreadyBroken?: boolean;
     };
-    const systemPrompt = body.messages?.[0]?.content ?? '';
-    const lastUser =
-      body.messages?.[body.messages.length - 1]?.content ?? '';
 
-    const isBrokenAlready = systemPrompt.includes('ALREADY collapsed earlier');
-    const isS1 = systemPrompt.includes('James Liang');
-    const isS2 = systemPrompt.includes('Oliver Schmidt');
-    const isS3 = systemPrompt.includes('Heinz-Jakob Neusser');
+    const isBrokenAlready = Boolean(body.isAlreadyBroken);
+    const isS1 = body.suspectId === 's1';
+    const isS2 = body.suspectId === 's2';
+    const isS3 = body.suspectId === 's3';
 
     let payload: Record<string, unknown>;
 
@@ -176,7 +175,7 @@ async function mockGroqRoute(page: Page, options?: { status?: number }) {
           'When did those emails reach headquarters?'
         ]
       };
-    } else if (isS1 && lastUser.includes('(clue_02)')) {
+    } else if (isS1 && body.presentedClueId === 'clue_02') {
       payload = {
         reply: 'Wait—you pulled the lab-detection code? Compliance was warned in writing years ago!',
         stressDelta: 45,
@@ -189,7 +188,7 @@ async function mockGroqRoute(page: Page, options?: { status?: number }) {
           'Did headquarters know the clean hardware was skipped?'
         ]
       };
-    } else if (isS2 && lastUser.includes('(clue_04)')) {
+    } else if (isS2 && body.presentedClueId === 'clue_04') {
       payload = {
         reply: 'Fine—German headquarters told me to call it minor glitches before August.',
         stressDelta: 42,
@@ -202,7 +201,7 @@ async function mockGroqRoute(page: Page, options?: { status?: number }) {
           'Why stall until 2016 sales cleared?'
         ]
       };
-    } else if (isS3 && lastUser.includes('(clue_05)')) {
+    } else if (isS3 && body.presentedClueId === 'clue_05') {
       payload = {
         reply: 'Put that deck down—we cut the €350 exhaust parts to protect US profit margins!',
         stressDelta: 48,

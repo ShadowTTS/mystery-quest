@@ -1,4 +1,4 @@
-import { buildValidatedGroqUpstreamPayload } from '../src/services/interrogationProtocol';
+import { buildValidatedGroqUpstreamPayload } from '../src/services/interrogationProtocol.js';
 
 const GROQ_UPSTREAM_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MAX_BODY_BYTES = 16 * 1024;

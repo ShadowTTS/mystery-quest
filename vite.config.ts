@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { buildValidatedGroqUpstreamPayload } from './src/services/interrogationProtocol';
+import { buildValidatedGroqUpstreamPayload } from './src/services/interrogationProtocol.js';
 
 const GROQ_UPSTREAM_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MAX_BODY_BYTES = 16 * 1024;

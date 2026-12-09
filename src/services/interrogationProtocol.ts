@@ -1,4 +1,4 @@
-import { case01 } from '../data/case01';
+import { case01 } from '../data/case01.js';
 import type { CaseData, Clue, Suspect } from '../types/game';
 
 export const GROQ_MODELS = [

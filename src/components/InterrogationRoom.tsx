@@ -475,7 +475,7 @@ export function InterrogationRoom() {
         className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-canvas"
       >
         <img
-          src="/scenes/interrogation-bg.png"
+          src={`${import.meta.env.BASE_URL}scenes/interrogation-bg.png`}
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-85"

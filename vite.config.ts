@@ -152,6 +152,7 @@ export default defineConfig(({ mode }) => {
   ).trim();
 
   return {
+    base: env.VITE_BASE_PATH || process.env.VITE_BASE_PATH || '/',
     plugins: [react(), tailwindcss(), createGroqProxyPlugin(serverApiKey)]
   };
 });

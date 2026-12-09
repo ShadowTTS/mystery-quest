@@ -215,7 +215,7 @@ export function CutscenePlayer() {
         {cutsceneId === 'case_intro' && (
           <>
             <m.img
-              src="/scenes/city-map.png"
+              src={`${import.meta.env.BASE_URL}scenes/city-map.png`}
               alt="Aerial view of Harbor Boulevard corridor"
               initial={
                 reducedMotion ? false : { scale: 1.12, x: -30, y: 12 }
@@ -235,7 +235,7 @@ export function CutscenePlayer() {
         {cutsceneId === 'interrogation_entry' && (
           <>
             <m.img
-              src="/scenes/interrogation-bg.png"
+              src={`${import.meta.env.BASE_URL}scenes/interrogation-bg.png`}
               alt="Observation Room A interrogation chamber"
               initial={reducedMotion ? false : { scale: 1.12 }}
               animate={{ scale: 1.02 }}

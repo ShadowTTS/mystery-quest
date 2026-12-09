@@ -1075,7 +1075,7 @@ export function NoirCityCanvas({
       className="absolute inset-0 h-full w-full cursor-crosshair overflow-hidden bg-canvas"
     >
       <img
-        src="/scenes/city-map.png"
+        src={`${import.meta.env.BASE_URL}scenes/city-map.png`}
         alt=""
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-90"
       />

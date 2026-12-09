@@ -139,7 +139,7 @@ export function BriefingScreen() {
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         <img
-          src="/scenes/title-bg.png"
+          src={`${import.meta.env.BASE_URL}scenes/title-bg.png`}
           alt=""
           className="absolute inset-0 h-full w-full object-cover object-center opacity-90"
         />
